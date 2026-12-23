@@ -79,6 +79,10 @@ body.fillmode{overflow:hidden;height:100dvh;padding:0;overscroll-behavior:none}
 body.fillmode header,body.fillmode .legend,body.fillmode .rotate{display:none}
 body.fillmode .screen{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;aspect-ratio:auto;border-radius:0;box-shadow:none;z-index:10}
 body.fillmode canvas{object-fit:contain}body.fillmode .screen,body.fillmode canvas:focus-visible{outline:none;box-shadow:none}
+#quit{display:none;position:absolute;left:50%;top:var(--qy,66%);transform:translateX(-50%);z-index:2;min-height:48px;padding:10px 26px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:#b8436a;color:#fff;font-family:var(--display);font-weight:700;font-size:clamp(16px,2vw,24px);box-shadow:0 4px 0 rgba(0,0,0,.4);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#quit:active{transform:translate(-50%,2px)}#quit:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.screen.paused #quit{display:block}
+.screen.paused .dpad,.screen.paused .acts,.screen.paused .minis{display:none}
 .screen.ontitle .acts,.screen.ontitle .minis,.screen.ontitle .b-d{display:none}
 .screen:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
 .screen:-webkit-full-screen{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
@@ -119,6 +123,7 @@ body.fillmode canvas{object-fit:contain}body.fillmode .screen,body.fillmode canv
         <button id="fs" type="button" aria-label="Full screen">⛶</button>
       </div>
     </div>
+    <button id="quit" type="button">Quit to title</button>
   </div>
 
   <section class="legend" aria-label="Controls">
@@ -131,7 +136,7 @@ body.fillmode canvas{object-fit:contain}body.fillmode .screen,body.fillmode canv
     <div class="row"><kbd>E</kbd> <span>Friend Combo (enchant swords)</span></div>
     <div class="row"><kbd>Q</kbd> <span>Drop your power</span></div>
     <div class="row"><kbd>R</kbd> <span>Say goodbye to your newest friend</span></div>
-    <div class="row"><kbd>P</kbd> <span>Pause</span></div>
+    <div class="row"><kbd>P</kbd> <span>Pause · then <kbd>Q</kbd> quits to the title</span></div>
     <div class="row"><kbd>M</kbd> <span>Music on or off</span></div>
     <div class="row"><kbd>G</kbd> <span>Fast or pretty graphics</span></div>
     <p class="tips" style="grid-column:1/-1"><b>Jace</b> always travels with Sprout and fights on his own. Each attack is a surprise: boxing punches, knight sword swings, space laser blasts or wrestling slams, with a costume to match. He can't be knocked out and doesn't use up a squad spot.</p>
@@ -933,6 +938,9 @@ for(const ev of ['pointerup','touchend']) addEventListener(ev,()=>audioInit()); 
 document.addEventListener('visibilitychange',()=>{ if(AC){ try{ if(document.hidden) AC.suspend(); else AC.resume(); }catch(e){} } });
 
 /* ---------------- step ---------------- */
+/* leaves the level; unlocked levels are kept, and the title screen offers the level you were on */
+function quitToTitle(){ if(state!=='pause') return; releaseHeld(buddy); state='title'; selLv=Math.min(lvIdx,unlocked-1); setTheme(THEMES[LEVELS[selLv].theme]); banners=[]; parts=[]; projs=[]; B=null; arena=false; shake=0; sfx('pick'); }
+document.getElementById('quit').addEventListener('click',()=>{ quitToTitle(); cv.focus(); });
 function step(){
   if(state==='title'){ time++;
     if(unlocked>1&&(pressed('left')||pressed('right'))){ selLv=(selLv+(pressed('right')?1:unlocked-1))%unlocked; setTheme(THEMES[LEVELS[selLv].theme]); sfx('pick'); }
@@ -940,7 +948,7 @@ function step(){
   if(state==='clear'){ clearT++; parts.forEach(stepPart); parts=parts.filter(p=>p.life>0); if(clearT>50&&(pressed('start')||pressed('jump')||pressed('act'))) loadLevel(lvIdx+1); return; }
   if(state==='win'){ winT++; parts.forEach(stepPart); parts=parts.filter(p=>p.life>0); if(winT>40&&(pressed('start')||pressed('jump'))){ state='title'; selLv=0; setTheme(THEMES[LEVELS[0].theme]); } return; }
   if(pressed('pause')){ state=state==='pause'?'play':'pause'; return; }
-  if(state==='pause') return;
+  if(state==='pause'){ if(pressed('drop')) quitToTitle(); return; }
   time++;
   updatePlayer();
   for(const e of enemies) if(!e.dead&&!e.held) updateEnemy(e);
@@ -1590,6 +1598,7 @@ function layout(){
   const b0=Math.min(extra,52), t0=Math.min(extra-b0,60), rest=extra-b0-t0, nt=t0+Math.round(rest*.4), nb=extra-nt;
   cv.style.objectFit=extra>0?"fill":"";
   scr.style.setProperty('--u',Math.min(w/VW,h/(VH+extra))+'px');
+  scr.style.setProperty('--qy',(nt+178)/(VH+extra)*100+'%');
   if(nt!==padT||nb!==padB){ padT=nt; padB=nb; FH=VH+nt+nb; setFast(FAST); render(); } }
 if(window.ResizeObserver) new ResizeObserver(layout).observe(scr); addEventListener('resize',layout); layout();
 /* the first tap also asks for true full screen, where the browser allows it; leaving it is respected */
@@ -1604,7 +1613,7 @@ function frame(now){
   watchSpeed(now-last);
   acc+=Math.min(100,now-last); last=now;
   while(acc>=1000/60){ step(); Object.assign(PK,K); for(const k in HIT) delete HIT[k]; acc-=1000/60; }
-  scr.classList.toggle('ontitle',state==='title'); render(); requestAnimationFrame(frame);
+  scr.classList.toggle('ontitle',state==='title'); scr.classList.toggle('paused',state==='pause'); render(); requestAnimationFrame(frame);
 }
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>{}).catch(()=>{});
 requestAnimationFrame(frame);
