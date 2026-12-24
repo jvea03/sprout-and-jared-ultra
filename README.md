@@ -1,4 +1,4 @@
-# Sprout and Jace Ultra
+# Sprout and Jared Ultra
 
 A browser platformer with six lands, a boss at the end of each, and a best friend who never leaves your side.
 
