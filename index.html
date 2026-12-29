@@ -87,10 +87,20 @@ body.fillmode canvas{object-fit:contain}body.fillmode .screen,body.fillmode canv
 .screen:fullscreen{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
 .screen:-webkit-full-screen{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
 .screen:fullscreen canvas{object-fit:contain}.screen:-webkit-full-screen canvas{object-fit:contain}
+/* phones: keep the small buttons off the title, the status panels and the level name, and big enough to hit */
+@media (max-height:499px) and (orientation:landscape){
+  .touch .sys{top:calc(var(--u,2px)*74);right:max(var(--gap),env(safe-area-inset-right,0px));display:grid;grid-template-columns:auto auto}
+}
+@media (max-width:600px) and (orientation:portrait){.touch .sys{top:calc(var(--u,2px)*140);right:var(--gap)}.touch .minis{bottom:46px}}
+@media (max-height:499px),(max-width:600px){.touch .minis button{width:40px;height:40px;font-size:12px}}
+#turn{display:none;position:fixed;inset:0;z-index:20;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:var(--bg);color:var(--fg);border:0;width:100%;font:700 24px/1.3 var(--display)}
+#turn svg{width:92px}#turn small{font:600 16px var(--body);color:var(--muted)}
+@media (orientation:portrait) and (max-width:600px) and (pointer:coarse){#turn{display:flex}}
 @media (prefers-reduced-motion:reduce){.touch button{transition:none}}
 </style>
 </head>
 <body>
+<button id="turn" type="button" onclick="this.remove()"><svg viewBox="0 0 48 48" fill="none" stroke="#8fe8bd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="19" width="36" height="21" rx="4"/><path d="M12 12a16 16 0 0 1 24 0M36 5v7h-7"/></svg><span>Turn your phone sideways to play.</span><small>Or tap to play it upright</small></button>
 <div class="wrap">
   <header>
     <h1>Sprout and Jared Ultra</h1>
@@ -1011,7 +1021,7 @@ function skyCanvas(){
   gr.addColorStop(0,th.sky[0]); gr.addColorStop(.6,th.sky[1]); gr.addColorStop(1,th.sky[2]);
   x.fillStyle=gr; x.fillRect(0,0,4,VH*2); skyCache.set(th.key,c); return c;
 }
-const TOUCH_TX=[[/Press G/g,"Tap Fast"],[/Hold X/g,'Hold Act'],[/hold X/g,'hold Act'],[/Tap X/g,'Tap Act'],[/Press ↓/g,'Tap ▼'],[/Press C/g,'Tap ♥'],[/Press E/g,'Tap Combo'],[/press E/g,'tap Combo'],[/Press R/g,'Tap Bye'],[/Press Enter or tap to start/g,'Tap to start'],[/Press Enter to play again/g,'Tap to play again'],[/Press Enter to continue/g,'Tap to continue'],[/Press P to keep playing/g,'Tap ❚❚ to keep playing'],[/↓/g,'▼']];
+const TOUCH_TX=[[/Press G/g,"Tap Fast"],[/Hold X/g,'Hold Act'],[/hold X/g,'hold Act'],[/Tap X/g,'Tap Act'],[/Press ↓/g,'Tap ▼'],[/Press C/g,'Tap ♥'],[/Press E\b/g,'Tap Combo'],[/press E\b/g,'tap Combo'],[/Press R/g,'Tap Bye'],[/Press Enter or tap to start/g,'Tap to start'],[/Press Enter to play again/g,'Tap to play again'],[/Press Enter to continue/g,'Tap to continue'],[/Press P to keep playing/g,'Tap ❚❚ to keep playing'],[/↓/g,'▼']];
 const KEY_TX=[[/Press ↓/g,'Press Down'],[/↓ /g,'Down: '],[/↓/g,'Down']];
 function tx(s){ for(const [a,b] of (touchMode?TOUCH_TX:KEY_TX)) s=s.replace(a,b); return s; }
 function T2(s,x,y,size,col,align,stroke){ s=tx(s); g.font=`700 ${size}px ${PIX}`; g.textAlign=align||'center'; g.textBaseline='middle'; g.lineJoin='round';
